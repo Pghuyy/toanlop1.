@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>Trò chơi toán cá </title>
+<style>
+  /* Nút Bắt đầu và Đặt lại điểm */
+  #start-btn, #reset-score {
+    font-size: 22px;
+    background-color: #0288d1;
+    color: rgb(255, 255, 255);
+    border: none;
+    border-radius: 15px;
+    padding: 12px 35px;
+    cursor: pointer;
+    box-shadow: 0 5px 10px rgba(209, 2, 78, 0.7);
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    user-select: none;
+    margin-top: 15px;
+  }
+  #start-btn:hover, #reset-score:hover {
+    background-color: #bd6002;
+    transform: scale(1.05);
+  }
+  body {
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    background: linear-gradient(to bottom, #a0e9ff, #ff5c88);
+    margin: 0;
+    overflow-x: hidden;
+    user-select: none;
+    text-align: center;
+    padding: 20px;
+    color: #004d40;
+  }
+  h1 {
+    margin-bottom: 15px;
+    text-shadow: 1px 1px 2px #00332d;
+  }
+  #game-container {
+    max-width: 600px;
+    margin: 0 auto;
+    background: #b2f0fccc;
+    border-radius: 20px;
+    padding: 30px 25px 45px 25px;
+    box-shadow: 0 0 25px #01796f88;
+    position: relative;
+    min-height: 420px;
+  }
+  #question {
+    font-size: 28px;
+    margin-bottom: 20px;
+    font-weight: 700;
+    min-height: 80px;
+  }
+  #difficulty-container {
+    margin-bottom: 15px;
+  }
+  .difficulty-btn {
+    cursor: pointer;
+    font-size: 18px;
+    border: 2px solid #01796f;
+    color: #01796f;
+    background: transparent;
+    padding: 8px 18px;
+    margin: 0 6px;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    user-select: none;
+  }
+  .difficulty-btn.active,
+  .difficulty-btn:hover {
+    background: #01796f;
+    color: white;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 10px;
+  }
+  .option-btn {
+    background: #01796f;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 15px 25px;
+    font-size: 22px;
+    cursor: pointer;
+    flex: 1 1 40%;
+    max-width: 250px;
+    box-shadow: 0 4px 8px #004d40aa;
+    user-select: none;
+    transition: background 0.3s;
+  }
+  .option-btn:hover {
+    background: #035a4b;
+  }
+  #feedback {
+    margin-top: 20px;
+    font-size: 24px;
+    font-weight: 700;
+    min-height: 40px;
+    color: #004d40;
+    text-shadow: 0 0 3px #b2f0fc;
+  }
+  #score {
+    margin-top: 200px;
+    font-size: 34px;
+    font-weight: 900;
+    color: #015d5d;
+    text-shadow: 0 0 5px #014d4d;
+    user-select: text;
+  }
+  #reset-score {
+    margin-top: 15px;
+    font-size: 18px;
+    background: #c62828;
+    box-shadow: 0 3px 6px #900000cc;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.3s;
+  }
+  #reset-score:hover {
+    background: #7f5900;
+  }
+
+/* Cá bơi ngang màn hình */
+#fish-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 9999;
+}
+
+.fish {
+  width: 200px !important;
+  height: 200px !important;
+  border: 3px solid red !important; /* viền đỏ để thấy khu vực ảnh */
+  background-color: rgba(255,0,0,0.1); /* nền đỏ mờ cho dễ nhìn */
+  object-fit: contain;
+}
+
+@keyframes swimRight {
+  0% {
+    left: -200px; /* tương ứng với width cá */
+    transform: scaleX(1);
+  }
+  100% {
+    left: 110vw;
+    transform: scaleX(1);
+  }
+}
+@keyframes swimLeft {
+  0% {
+    left: 110vw;
+    transform: scaleX(-1);
+  }
+  100% {
+    left: -200px;
+    transform: scaleX(-1);
+  }
+}
+
+.swim-right {
+  animation-name: swimRight;
+  animation-duration: 10s;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+.swim-left {
+  animation-name: swimLeft;
+  animation-duration: 10s;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+</style>
+</head>
+<body>
+
+<h1>Trò chơi toán cá </h1>
+
+<div id="game-container">
+  <div id="difficulty-container">
+    <span>Chọn mức độ: </span>
+    <button class="difficulty-btn active" data-level="easy">Dễ</button>
+    <button class="difficulty-btn" data-level="medium">Trung bình</button>
+    <button class="difficulty-btn" data-level="hard">Khó</button>
+  </div>
+
+  <div id="question">Nhấn "Bắt đầu" để chơi nhé!</div>
+
+  <div id="options" class="options" style="display:none;"></div>
+
+  <button id="start-btn">Bắt đầu</button>
+  <button id="reset-score" style="display:none;">Đặt lại điểm</button>
+
+  <div id="feedback"></div>
+  <div id="score">Số cá: 0</div>
+</div>
+
+<div id="fish-container"></div>
+
+<!-- Nhạc nền -->
+<audio id="bg-music" src="soft-background-piano-285589.mp3" loop style="display:none;"></audio>
+
+<script>
+  const fishContainer = document.getElementById('fish-container');
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const startBtn = document.getElementById('start-btn');
+  const resetScoreBtn = document.getElementById('reset-score');
+  const feedback = document.getElementById('feedback');
+  const scoreEl = document.getElementById('score');
+  const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+  const bgMusic = document.getElementById('bg-music');
+
+  let score = 0;
+  let currentQuestion = null;
+  let waitingNext = false;
+
+  // Mức độ khó: easy, medium, hard
+  let difficulty = 'easy';
+
+  // Phạm vi số theo mức độ
+  const difficultyRanges = {
+    easy: {min: 1, max: 10},
+    medium: {min: 10, max: 50},
+    hard: {min: 50, max: 100}
+  };
+
+  const letters = ['A', 'B', 'C', 'D'];
+
+  // Hàm lấy số nguyên ngẫu nhiên trong khoảng min-max
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  // Hàm trộn mảng (Fisher-Yates shuffle)
+  function shuffle(array) {
+    let currentIndex = array.length, randomIndex;
+    while(currentIndex !== 0) {
+      randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex--;
+      [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+    }
+    return array;
+  }
+
+  // Tạo các đáp án số xung quanh đáp án đúng
+  function generateOptionsNumber(correct, min, max) {
+    let correctNum = Number(correct);
+    let opts = new Set();
+    opts.add(correctNum);
+    while(opts.size < 4) {
+      let fake = correctNum + randomInt(-5, 5);
+      if(fake < min) fake = min;
+      if(fake > max) fake = max;
+      if(fake !== correctNum) opts.add(fake);
+    }
+    return Array.from(opts).map(x => x.toString());
+  }
+
+  // Tỉ lệ câu hỏi dấu so sánh 66%
+  // 2/3 câu là dấu so sánh, 1/3 còn lại là phép cộng, trừ, hoặc đếm cá
+  function getNextRound() {
+    const rand = Math.random();
+    if(rand < 0.66) {
+      return 'compare'; // so sánh
+    } else {
+      const others = ['add', 'sub', 'count'];
+      return others[Math.floor(Math.random() * others.length)];
+    }
+  }
+
+  // Tạo câu hỏi
+  function createQuestion() {
+    const round = getNextRound();
+    const range = difficultyRanges[difficulty] || difficultyRanges.easy;
+    let a, b, correctAns, options, correctIndex;
+    let text = '';
+
+    if(round === 'count') {
+      // Đếm cá
+      const fishCount = randomInt(1, 7);
+      correctAns = fishCount.toString();
+      options = generateOptionsNumber(correctAns, 1, 10);
+      text = `Có bao nhiêu chú cá?`;
+      currentQuestion = {round, fishCount};
+    } else if(round === 'add') {
+      a = randomInt(range.min, range.max);
+      b = randomInt(range.min, range.max);
+      correctAns = (a + b).toString();
+      options = generateOptionsNumber(correctAns, range.min, range.max * 2);
+      text = `Tính: ${a} + ${b} = ?`;
+      currentQuestion = {round, a, b};
+    } else if(round === 'sub') {
+      a = randomInt(range.min, range.max);
+      b = randomInt(range.min, a); // b <= a để kết quả ko âm
+      correctAns = (a - b).toString();
+      options = generateOptionsNumber(correctAns, 0, range.max);
+      text = `Tính: ${a} - ${b} = ?`;
+      currentQuestion = {round, a, b};
+    } else {
+      // so sánh
+      a = randomInt(range.min, range.max);
+      b = randomInt(range.min, range.max);
+      correctAns = a > b ? '>' : a < b ? '<' : '=';
+      options = ['>', '<', '='];
+      options = shuffle(options);
+      text = `So sánh: ${a} ? ${b} (Chọn đáp án đúng)`;
+      currentQuestion = {round, a, b};
+    }
+
+    // Xác định vị trí đáp án đúng
+    if(round === 'compare') {
+      correctIndex = options.indexOf(correctAns);
+    } else {
+      options = shuffle(options);
+      correctIndex = options.indexOf(correctAns);
+    }
+
+    currentQuestion.options = options;
+    currentQuestion.correctAnswer = correctAns;
+    currentQuestion.correctIndex = correctIndex;
+    currentQuestion.text = text;
+
+    return currentQuestion;
+  }
+
+  // Hiển thị câu hỏi và đáp án
+  function displayQuestion() {
+    if(currentQuestion.round === 'count') {
+      let fishes = '';
+      for(let i = 0; i < currentQuestion.fishCount; i++) {
+        fishes += `<img src="fish1.png" alt="cá" style="width:36px; margin:0 4px; vertical-align:middle;">`;
+      }
+      questionEl.innerHTML = `<div>${currentQuestion.text}</div><div style="margin-top:12px;">${fishes}</div>`;
+    } else {
+      questionEl.textContent = currentQuestion.text || 'Lỗi câu hỏi';
+    }
+
+    optionsEl.innerHTML = '';
+    optionsEl.style.display = 'flex';
+
+    currentQuestion.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.classList.add('option-btn');
+      btn.textContent = `${letters[i]}. ${opt}`;
+      btn.onclick = () => selectAnswer(i);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  // Xử lý chọn đáp án
+  function selectAnswer(selectedIndex) {
+    if(waitingNext) return;
+    waitingNext = true;
+
+    const correctIndex = currentQuestion.correctIndex;
+    const optionsButtons = optionsEl.querySelectorAll('button');
+
+    if(selectedIndex === correctIndex) {
+      feedback.textContent = 'Chính xác! Bạn được 1 chú cá mới 🐟';
+      score++;
+      scoreEl.textContent = `Số cá: ${score}`;
+      showFish();
+      // Tô xanh nút đúng
+      optionsButtons[correctIndex].style.backgroundColor = '#2e7d32'; // xanh lá
+    } else {
+      feedback.textContent = `Sai rồi! Đáp án đúng là: ${letters[correctIndex]}. ${currentQuestion.correctAnswer}`;
+      // Tô đỏ nút sai, xanh nút đúng
+      optionsButtons[selectedIndex].style.backgroundColor = '#c62828'; // đỏ
+      optionsButtons[correctIndex].style.backgroundColor = '#2e7d32'; // xanh lá
+    }
+
+    setTimeout(() => {
+      waitingNext = false;
+      currentQuestion = createQuestion();
+      displayQuestion();
+      feedback.textContent = '';
+    }, 3000);
+  }
+
+  // Hiển thị cá bơi
+  function showFish() {
+    const fish = document.createElement('img');
+    const fishNum = Math.floor(Math.random() * 4) + 1;
+    fish.src = `fish${fishNum}.png`;
+    fish.classList.add('fish');
+    const swimRight = Math.random() < 0.5;
+    fish.classList.add(swimRight ? 'swim-right' : 'swim-left');
+    fish.style.top = randomInt(50, window.innerHeight - 100) + 'px';
+    fish.style.animationDuration = (randomInt(8, 14)) + 's';
+    fishContainer.appendChild(fish);
+    setTimeout(() => fish.remove(), 15000);
+  }
+
+  startBtn.onclick = () => {
+    bgMusic.play().catch(() => {});
+    startBtn.style.display = 'none';
+    resetScoreBtn.style.display = 'inline-block';
+    optionsEl.style.display = 'flex';
+    feedback.textContent = '';
+    score = 0;
+    scoreEl.textContent = `Số cá: ${score}`;
+    currentQuestion = createQuestion();
+    displayQuestion();
+  };
+
+  resetScoreBtn.onclick = () => {
+    score = 0;
+    scoreEl.textContent = `Số cá: ${score}`;
+    resetScoreBtn.style.display = 'none';
+    startBtn.style.display = 'inline-block';
+    questionEl.textContent = 'Nhấn "Bắt đầu" để chơi nhé!';
+    optionsEl.style.display = 'none';
+    feedback.textContent = '';
+  };
+
+  difficultyButtons.forEach(btn => {
+    btn.onclick = () => {
+      difficultyButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      difficulty = btn.getAttribute('data-level');
+      if(startBtn.style.display === 'none') {
+        currentQuestion = createQuestion();
+        displayQuestion();
+      }
+    };
+  });
+</script>
+<style>
+  /* Các style hiện tại... */
+
+  /* Cá bơi ngang màn hình */
+  #fish-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 9999;
+  }
+
+  .fish {
+    position: absolute;
+    width: 200px;
+    height: auto;
+    object-fit: contain;
+    user-select: none;
+    border-radius: 12px;
+  }
+
+  @keyframes swimRight {
+    0% {
+      left: -200px;
+      transform: scaleX(1);
+    }
+    100% {
+      left: 110vw;
+      transform: scaleX(1);
+    }
+  }
+  @keyframes swimLeft {
+    0% {
+      left: 110vw;
+      transform: scaleX(-1);
+    }
+    100% {
+      left: -200px;
+      transform: scaleX(-1);
+    }
+  }
+
+  .swim-right {
+    animation-name: swimRight;
+    animation-duration: 10s;
+    animation-timing-function: linear;
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+  }
+
+  .swim-left {
+    animation-name: swimLeft;
+    animation-duration: 10s;
+    animation-timing-function: linear;
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+  }
+</style>
+<script>
+  const fishContainer = document.getElementById('fish-container');
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const startBtn = document.getElementById('start-btn');
+  const resetScoreBtn = document.getElementById('reset-score');
+  const feedback = document.getElementById('feedback');
+  const scoreEl = document.getElementById('score');
+  const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+  const bgMusic = document.getElementById('bg-music');
+
+  let score = 0;
+  let currentQuestion = null;
+  let waitingNext = false;
+  let difficulty = 'easy';
+
+  const difficultyRanges = {
+    easy: {min: 1, max: 10},
+    medium: {min: 10, max: 50},
+    hard: {min: 50, max: 100}
+  };
+
+  const letters = ['A', 'B', 'C', 'D'];
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function shuffle(array) {
+    let currentIndex = array.length, randomIndex;
+    while(currentIndex !== 0) {
+      randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex--;
+      [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+    }
+    return array;
+  }
+
+  function generateOptionsNumber(correct, min, max) {
+    let correctNum = Number(correct);
+    let opts = new Set();
+    opts.add(correctNum);
+    while(opts.size < 4) {
+      let fake = correctNum + randomInt(-5, 5);
+      if(fake < min) fake = min;
+      if(fake > max) fake = max;
+      if(fake !== correctNum) opts.add(fake);
+    }
+    return Array.from(opts).map(x => x.toString());
+  }
+
+  function getNextRound() {
+    const rand = Math.random();
+    if(rand < 0.66) {
+      return 'compare';
+    } else {
+      const others = ['add', 'sub', 'count'];
+      return others[Math.floor(Math.random() * others.length)];
+    }
+  }
+
+  function createQuestion() {
+    const round = getNextRound();
+    const range = difficultyRanges[difficulty] || difficultyRanges.easy;
+    let a, b, correctAns, options, correctIndex;
+    let text = '';
+
+    if(round === 'count') {
+      const fishCount = randomInt(1, 7);
+      correctAns = fishCount.toString();
+      options = generateOptionsNumber(correctAns, 1, 10);
+      text = `Có bao nhiêu chú cá?`;
+      currentQuestion = {round, fishCount};
+    } else if(round === 'add') {
+      a = randomInt(range.min, range.max);
+      b = randomInt(range.min, range.max);
+      correctAns = (a + b).toString();
+      options = generateOptionsNumber(correctAns, range.min, range.max * 2);
+      text = `Tính: ${a} + ${b} = ?`;
+      currentQuestion = {round, a, b};
+    } else if(round === 'sub') {
+      a = randomInt(range.min, range.max);
+      b = randomInt(range.min, a);
+      correctAns = (a - b).toString();
+      options = generateOptionsNumber(correctAns, 0, range.max);
+      text = `Tính: ${a} - ${b} = ?`;
+      currentQuestion = {round, a, b};
+    } else {
+      a = randomInt(range.min, range.max);
+      b = randomInt(range.min, range.max);
+      correctAns = a > b ? '>' : a < b ? '<' : '=';
+      options = ['>', '<', '='];
+      options = shuffle(options);
+      text = `So sánh: ${a} ? ${b} (Chọn đáp án đúng)`;
+      currentQuestion = {round, a, b};
+    }
+
+    if(round === 'compare') {
+      correctIndex = options.indexOf(correctAns);
+    } else {
+      options = shuffle(options);
+      correctIndex = options.indexOf(correctAns);
+    }
+
+    currentQuestion.options = options;
+    currentQuestion.correctAnswer = correctAns;
+    currentQuestion.correctIndex = correctIndex;
+    currentQuestion.text = text;
+
+    return currentQuestion;
+  }
+
+  function displayQuestion() {
+    if(currentQuestion.round === 'count') {
+      let fishes = '';
+      for(let i = 0; i < currentQuestion.fishCount; i++) {
+        fishes += `<img src="fish1.png" alt="cá" style="width:36px; margin:0 4px; vertical-align:middle;">`;
+      }
+      questionEl.innerHTML = `<div>${currentQuestion.text}</div><div style="margin-top:12px;">${fishes}</div>`;
+    } else {
+      questionEl.textContent = currentQuestion.text || 'Lỗi câu hỏi';
+    }
+
+    optionsEl.innerHTML = '';
+    optionsEl.style.display = 'flex';
+
+    currentQuestion.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.classList.add('option-btn');
+      btn.textContent = `${letters[i]}. ${opt}`;
+      btn.onclick = () => selectAnswer(i);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(selectedIndex) {
+    if(waitingNext) return;
+    waitingNext = true;
+
+    const correctIndex = currentQuestion.correctIndex;
+    const optionsButtons = optionsEl.querySelectorAll('button');
+
+    if(selectedIndex === correctIndex) {
+      feedback.textContent = 'Chính xác! Bạn được 1 chú cá mới 🐟';
+      score++;
+      scoreEl.textContent = `Số cá: ${score}`;
+      showFish();
+      optionsButtons[correctIndex].style.backgroundColor = '#2e7d32';
+    } else {
+      feedback.textContent = `Sai rồi! Đáp án đúng là: ${letters[correctIndex]}. ${currentQuestion.correctAnswer}`;
+      optionsButtons[selectedIndex].style.backgroundColor = '#c62828';
+      optionsButtons[correctIndex].style.backgroundColor = '#2e7d32';
+    }
+
+    setTimeout(() => {
+      waitingNext = false;
+      currentQuestion = createQuestion();
+      displayQuestion();
+      feedback.textContent = '';
+    }, 3000);
+  }
+
+  function showFish() {
+    const fish = document.createElement('img');
+    const fishNum = Math.floor(Math.random() * 4) + 1;
+    fish.src = `fish${fishNum}.png`;
+    fish.classList.add('fish');
+    fish.classList.add(Math.random() < 0.5 ? 'swim-right' : 'swim-left');
+    fish.style.top = (Math.floor(Math.random() * (window.innerHeight - 150)) + 50) + 'px';
+    fish.style.animationDuration = (Math.random() * 6 + 8) + 's';
+    fishContainer.appendChild(fish);
+    setTimeout(() => fish.remove(), 15000);
+  }
+
+  startBtn.onclick = () => {
+    bgMusic.play().catch(() => {});
+    startBtn.style.display = 'none';
+    resetScoreBtn.style.display = 'inline-block';
+    optionsEl.style.display = 'flex';
+    feedback.textContent = '';
+    score = 0;
+    scoreEl.textContent = `Số cá: ${score}`;
+    currentQuestion = createQuestion();
+    displayQuestion();
+  };
+
+  resetScoreBtn.onclick = () => {
+    score = 0;
+    scoreEl.textContent = `Số cá: ${score}`;
+    resetScoreBtn.style.display = 'none';
+    startBtn.style.display = 'inline-block';
+    questionEl.textContent = 'Nhấn "Bắt đầu" để chơi nhé!';
+    optionsEl.style.display = 'none';
+    feedback.textContent = '';
+  };
+
+  difficultyButtons.forEach(btn => {
+    btn.onclick = () => {
+      difficultyButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      difficulty = btn.getAttribute('data-level');
+      if(startBtn.style.display === 'none') {
+        currentQuestion = createQuestion();
+        displayQuestion();
+      }
+    };
+  });
+</script>
+
+</body>
+</html>
